@@ -15,7 +15,6 @@ public class Base64FileReader {
         return fromBase64(base64Content);
     }
 
-
     private byte[] fromBase64(String s) {
         return Base64.getDecoder().decode(s);
     }

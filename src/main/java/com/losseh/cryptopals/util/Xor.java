@@ -27,15 +27,15 @@ public class Xor {
         return result;
     }
 
-    public byte[] xor(byte[] textBytes, byte[] keyBytes) {
-        int size1 = textBytes.length;
-        int size2 = keyBytes.length;
+    public byte[] xor(byte[] bytes1, byte[] bytes2) {
+        int size1 = bytes1.length;
+        int size2 = bytes2.length;
         if (size1 != size2) {
-            throw new IllegalStateException(String.format("textBytes.length(%d) != keyBytes.length(%d)", size1, size2));
+            throw new IllegalStateException(String.format("bytes1.length(%d) != bytes2.length(%d)", size1, size2));
         }
         byte[] result = new byte[size1];
         for (int i = 0; i < size1; i++) {
-            result[i] = (byte) (textBytes[i] ^ keyBytes[i]);
+            result[i] = (byte) (bytes1[i] ^ bytes2[i]);
         }
         return result;
     }

@@ -18,4 +18,20 @@ public class Pkcs7PaddingUtil {
 
         return result;
     }
+
+    public byte[] removePadding(byte[] bytes) {
+        int paddingBytesCount = bytes[bytes.length - 1];
+        validatePadding(bytes, paddingBytesCount);
+        return Arrays.copyOfRange(bytes, 0, bytes.length - paddingBytesCount);
+    }
+
+    private void validatePadding(byte[] bytes, int paddingBytesCount) {
+        for (int i = bytes.length - paddingBytesCount; i < bytes.length; i++) {
+            byte paddingByte = bytes[i];
+            if (paddingByte != paddingBytesCount) {
+                String message = String.format("invalid padding byte=%d, expected=%d", paddingByte, paddingBytesCount);
+                throw new IllegalStateException(message);
+            }
+        }
+    }
 }
