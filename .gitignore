@@ -31,3 +31,11 @@ bin/
 
 ### mvn ###
 target
+
+### IDE metadata ###
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
