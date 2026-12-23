@@ -1,10 +1,7 @@
 package com.losseh.cryptopals.util;
 
-import org.springframework.stereotype.Component;
-
 import java.util.HexFormat;
 
-@Component
 public class Xor {
 
     public String xor(String text, String key) {
@@ -15,23 +12,27 @@ public class Xor {
     }
 
     public byte[] xorRepeating(byte[] textBytes, byte[] keyBytes) {
-        int size1 = textBytes.length;
-        int size2 = keyBytes.length;
-        if (textBytes.length < keyBytes.length) {
-            throw new IllegalStateException(String.format("bytes1.length(%d) < bytes2.length(%d)", size1, size2));
+        if (textBytes == null || keyBytes == null) {
+            throw new IllegalArgumentException("text and key must not be null");
         }
-        byte[] result = new byte[size1];
-        for (int i = 0; i < size1; i++) {
-            result[i] = (byte) (textBytes[i] ^ keyBytes[i % size2]);
+        if (keyBytes.length == 0) {
+            throw new IllegalArgumentException("key must not be empty");
+        }
+        byte[] result = new byte[textBytes.length];
+        for (int i = 0; i < textBytes.length; i++) {
+            result[i] = (byte) (textBytes[i] ^ keyBytes[i % keyBytes.length]);
         }
         return result;
     }
 
     public byte[] xor(byte[] bytes1, byte[] bytes2) {
+        if (bytes1 == null || bytes2 == null) {
+            throw new IllegalArgumentException("inputs must not be null");
+        }
         int size1 = bytes1.length;
         int size2 = bytes2.length;
         if (size1 != size2) {
-            throw new IllegalStateException(String.format("bytes1.length(%d) != bytes2.length(%d)", size1, size2));
+            throw new IllegalArgumentException(String.format("bytes1.length(%d) != bytes2.length(%d)", size1, size2));
         }
         byte[] result = new byte[size1];
         for (int i = 0; i < size1; i++) {

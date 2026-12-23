@@ -1,39 +1,37 @@
 package com.losseh.cryptopals.util;
 
-import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
-import javax.crypto.IllegalBlockSizeException;
-import javax.crypto.NoSuchPaddingException;
 import javax.crypto.spec.SecretKeySpec;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
+import java.security.GeneralSecurityException;
 
 public class EcbEncryptionUtil {
 
     private static final String CIPHER_CONFIG_NO_PADDING = "AES/ECB/NoPadding";
-    private static final String CIPHER_CONFIG_PKCS5_PADDING = "AES/ECB/PKCS5Padding";
 
     public byte[] encrypt(byte[] bytes, byte[] keyBytes) {
         try {
-            Cipher cipher = Cipher.getInstance(CIPHER_CONFIG_NO_PADDING);
-            SecretKeySpec key = new SecretKeySpec(keyBytes, "AES");
-            cipher.init(Cipher.ENCRYPT_MODE, key);
-            return cipher.doFinal(bytes);
-        } catch (NoSuchPaddingException | IllegalBlockSizeException | NoSuchAlgorithmException | BadPaddingException |
-                 InvalidKeyException e) {
-            throw new RuntimeException(e);
+            return createCipher(Cipher.ENCRYPT_MODE, keyBytes).doFinal(bytes);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("AES-ECB encryption failed", e);
         }
     }
 
     public byte[] decrypt(byte[] bytes, byte[] keyBytes) {
         try {
-            SecretKeySpec key = new SecretKeySpec(keyBytes, "AES");
-            Cipher cipher = Cipher.getInstance(CIPHER_CONFIG_NO_PADDING);
-            cipher.init(Cipher.DECRYPT_MODE, key);
-            return cipher.doFinal(bytes);
-        } catch (NoSuchPaddingException | IllegalBlockSizeException | NoSuchAlgorithmException | BadPaddingException |
-                 InvalidKeyException e) {
-            throw new RuntimeException(e);
+            return createCipher(Cipher.DECRYPT_MODE, keyBytes).doFinal(bytes);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("AES-ECB decryption failed", e);
         }
+    }
+
+    private Cipher createCipher(int mode, byte[] keyBytes) throws GeneralSecurityException {
+        if (keyBytes == null || (keyBytes.length != 16 && keyBytes.length != 24 && keyBytes.length != 32)) {
+            throw new IllegalArgumentException(
+                    "AES key must be 16, 24 or 32 bytes, was "
+                            + (keyBytes == null ? "null" : keyBytes.length));
+        }
+        Cipher cipher = Cipher.getInstance(CIPHER_CONFIG_NO_PADDING);
+        cipher.init(mode, new SecretKeySpec(keyBytes, "AES"));
+        return cipher;
     }
 }
