@@ -12,7 +12,11 @@ public class Base64FileReader {
 
     public byte[] readAndDecode(Path file) {
         String base64Content = fileReader.read(file);
-        return fromBase64(base64Content);
+        try {
+            return fromBase64(base64Content);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid Base64 content in file: " + file, e);
+        }
     }
 
     private byte[] fromBase64(String s) {

@@ -3,6 +3,7 @@ package com.losseh.cryptopals.set2.challenge10;
 import com.losseh.cryptopals.util.*;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HexFormat;
 
@@ -11,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CbcEncryptionChallenge10DecryptorTest {
 
     private static final HexFormat HEX = HexFormat.of();
-    private static final byte[] KEY = "YELLOW SUBMARINE".getBytes();
+    private static final byte[] KEY = "YELLOW SUBMARINE".getBytes(StandardCharsets.UTF_8);
     private static final byte[] INIT_VECTOR = HEX.parseHex("00".repeat(16));
 
     private final CbcEncryptionChallenge10Decryptor testee = new CbcEncryptionChallenge10Decryptor(
