@@ -1,8 +1,5 @@
 package com.losseh.cryptopals.util;
 
-import org.springframework.stereotype.Component;
-
-@Component
 public class BinaryConverter {
 
     public String convertToBinary(byte value) {
