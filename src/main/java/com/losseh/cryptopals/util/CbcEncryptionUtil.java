@@ -3,6 +3,7 @@ package com.losseh.cryptopals.util;
 import com.losseh.cryptopals.model.CbcEncryptionResult;
 import lombok.RequiredArgsConstructor;
 
+import java.security.SecureRandom;
 import java.util.Arrays;
 
 @RequiredArgsConstructor
@@ -13,13 +14,26 @@ public class CbcEncryptionUtil {
     private final EcbEncryptionUtil ecbEncryptionUtil;
     private final Pkcs7PaddingUtil pkcs7PaddingUtil;
     private final Xor xor;
+    private final SecureRandom secureRandom = new SecureRandom();
 
+    /**
+     * Encrypts with a fresh random initialization vector. Use {@link #encrypt(byte[], byte[], byte[])}
+     * when a specific (deterministic) IV is required.
+     */
     public CbcEncryptionResult encrypt(byte[] bytes, byte[] key) {
+        return encrypt(bytes, key, generateInitVector());
+    }
+
+    public CbcEncryptionResult encrypt(byte[] bytes, byte[] key, byte[] initVector) {
+        if (bytes == null) {
+            throw new IllegalArgumentException("bytes must not be null");
+        }
+        validateInitVector(initVector);
+
         int resultBlocks = getResultBlocksCount(bytes);
         int resultSize = resultBlocks * BLOCK_SIZE;
         byte[] result = new byte[resultSize];
         byte[] paddedBytes = pkcs7PaddingUtil.pad(bytes, resultSize);
-        byte[] initVector = getInitVector();
         byte[] previousBlock = initVector;
         for (int i = 0; i < resultBlocks; i++) {
             byte[] bytesSlice = Arrays.copyOfRange(paddedBytes, i * BLOCK_SIZE, (i + 1) * BLOCK_SIZE);
@@ -28,13 +42,16 @@ public class CbcEncryptionUtil {
             System.arraycopy(previousBlock, 0, result, i * BLOCK_SIZE, BLOCK_SIZE);
         }
 
-        return new CbcEncryptionResult(result, initVector);
+        return new CbcEncryptionResult(result, initVector.clone());
     }
 
     public byte[] decrypt(byte[] bytes, byte[] key, byte[] initVector) {
-        if (bytes.length % BLOCK_SIZE > 0) {
-            throw new IllegalStateException("bytes.length is not a multiple of " + BLOCK_SIZE);
+        if (bytes == null || bytes.length == 0 || bytes.length % BLOCK_SIZE != 0) {
+            throw new IllegalArgumentException(
+                    "ciphertext length must be a positive multiple of " + BLOCK_SIZE
+                            + ", was " + (bytes == null ? "null" : bytes.length));
         }
+        validateInitVector(initVector);
 
         int resultBlocks = bytes.length / BLOCK_SIZE;
         byte[] result = new byte[bytes.length];
@@ -54,9 +71,17 @@ public class CbcEncryptionUtil {
         return (bytes.length + BLOCK_SIZE) / BLOCK_SIZE;
     }
 
-    private byte[] getInitVector() {
-        byte[] result = new byte[BLOCK_SIZE];
-        Arrays.fill(result, (byte) 0x03);
-        return result;
+    private void validateInitVector(byte[] initVector) {
+        if (initVector == null || initVector.length != BLOCK_SIZE) {
+            throw new IllegalArgumentException(
+                    "init vector must be exactly " + BLOCK_SIZE + " bytes, was "
+                            + (initVector == null ? "null" : initVector.length));
+        }
+    }
+
+    private byte[] generateInitVector() {
+        byte[] initVector = new byte[BLOCK_SIZE];
+        secureRandom.nextBytes(initVector);
+        return initVector;
     }
 }
