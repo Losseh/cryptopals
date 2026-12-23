@@ -6,7 +6,10 @@ import lombok.RequiredArgsConstructor;
 import one.util.streamex.EntryStream;
 
 import java.nio.file.Path;
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 @RequiredArgsConstructor
 public class RepeatingXorCipherKeySizeFinder {
@@ -18,32 +21,48 @@ public class RepeatingXorCipherKeySizeFinder {
     private final Base64FileReader base64FileReader;
 
     public int findKeySize(Path file) {
-        byte[] bytes = base64FileReader.readAndDecode(file);
-//        log.info("l={}, {}", bytes.length, HEX.formatHex(bytes));
+        List<Integer> candidates = findKeySizeCandidates(file, 1);
+        if (candidates.isEmpty()) {
+            throw new IllegalArgumentException("ciphertext is too short to determine a repeating XOR key size");
+        }
+        return candidates.get(0);
+    }
 
-        Map<Integer, Float> normEditDistanceByKeySize = new HashMap<>();
+    /**
+     * Returns up to {@code limit} key sizes with the smallest normalized Hamming distance,
+     * best candidate first. Key sizes that do not fit at least two blocks of the input are skipped.
+     */
+    public List<Integer> findKeySizeCandidates(Path file, int limit) {
+        if (limit < 1) {
+            throw new IllegalArgumentException("limit must be positive, was " + limit);
+        }
+        byte[] bytes = base64FileReader.readAndDecode(file);
+
+        Map<Integer, Float> normEditDistanceByKeySize = new TreeMap<>();
         for (int keySize = MIN_KEY_SIZE; keySize <= MAX_KEY_SIZE; keySize++) {
+            if (bytes.length / keySize < 2) {
+                continue;
+            }
             float distance = computeNormalizedHammingDistance(bytes, keySize);
-//            log.info("keySize={}, distance={}", keySize, distance);
             normEditDistanceByKeySize.put(keySize, distance);
         }
 
-        List<Map.Entry<Integer, Float>> sortedKeyDistancePairs = EntryStream.of(normEditDistanceByKeySize)
+        return EntryStream.of(normEditDistanceByKeySize)
                 .sortedBy(Map.Entry::getValue)
+                .keys()
+                .limit(limit)
                 .toList();
-        return sortedKeyDistancePairs.get(0).getKey();
     }
 
     private float computeNormalizedHammingDistance(byte[] bytes, int keySize) {
+        int pairs = bytes.length / keySize / 2;
         int accumulator = 0;
-        int count = 2000 / 2 / keySize;
-        int offset = 0;
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < pairs; i++) {
+            int offset = i * 2 * keySize;
             byte[] bytes1 = Arrays.copyOfRange(bytes, offset, offset + keySize);
-            byte[] bytes2 = Arrays.copyOfRange(bytes, offset + keySize, offset + 2*keySize);
+            byte[] bytes2 = Arrays.copyOfRange(bytes, offset + keySize, offset + 2 * keySize);
             accumulator += hammingDistanceUtil.compute(bytes1, bytes2);
-            offset += 2 * keySize;
         }
-        return (float) accumulator / count / 2 / keySize;
+        return (float) accumulator / pairs / keySize;
     }
 }
